@@ -39,7 +39,7 @@ namespace AI_Powered_Ticketing_and_Support_System.Feature.TicketService.Controll
         //}
 
         [HttpGet]
-        public async Task<ActionResult<PagedResult<TicketDto>>> GetTicket(
+        public async Task<ActionResult<TicketDashboardDTO>> GetTicket(
                                                                 [FromQuery] PaginationParams pagination,
                                                                 CancellationToken ct)
         {

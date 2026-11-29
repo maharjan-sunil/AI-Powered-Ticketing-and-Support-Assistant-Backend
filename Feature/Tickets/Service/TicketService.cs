@@ -7,6 +7,7 @@ using AI_Powered_Ticketing_and_Support_System_Backend.Events;
 using AI_Powered_Ticketing_and_Support_System_Backend.Feature.Base;
 using AI_Powered_Ticketing_and_Support_System_Backend.Feature.Base.Model;
 using AI_Powered_Ticketing_and_Support_System_Backend.Feature.Tickets.DTO;
+using AI_Powered_Ticketing_and_Support_System_Backend.Feature.Tickets.Model;
 using AI_Powered_Ticketing_and_Support_System_Backend.Infrastructure.Kafka.Producers;
 using AI_Powered_Ticketing_and_Support_System_Backend.Middleware;
 using Azure.Core;
@@ -55,8 +56,8 @@ namespace AI_Powered_Ticketing_and_Support_System.Feature.TicketService.Service
             //  ticketMessage = request.ticketMessage
             //};
 
-           
-       //     TriageReport? result = await GetTriageReport(requestDto);
+
+            //     TriageReport? result = await GetTriageReport(requestDto);
 
             var ticketEntity = new Ticket
             {
@@ -124,7 +125,7 @@ namespace AI_Powered_Ticketing_and_Support_System.Feature.TicketService.Service
                 var dto = ConvertToDto(dbTicket);
                 clientTickets.Add(dto);
             }
-            return clientTickets.OrderByDescending(t=>t.CreatedAt);
+            return clientTickets.OrderByDescending(t => t.CreatedAt);
         }
 
         public async Task<TicketDto> GetTicketByIdAsync(Guid ticketId)
@@ -182,7 +183,7 @@ namespace AI_Powered_Ticketing_and_Support_System.Feature.TicketService.Service
             if (ticketDetail is null)
                 return false;
 
-           ticketDetail.Status = (TicketStatus)Enum.Parse(typeof(TicketStatus), ticketStatus);
+            ticketDetail.Status = (TicketStatus)Enum.Parse(typeof(TicketStatus), ticketStatus);
 
             try
             {
@@ -195,7 +196,7 @@ namespace AI_Powered_Ticketing_and_Support_System.Feature.TicketService.Service
             }
         }
 
-        public TicketDto ConvertToDto (Ticket dbTicket)
+        public TicketDto ConvertToDto(Ticket dbTicket)
         {
             var dto = new TicketDto
             {
@@ -212,18 +213,66 @@ namespace AI_Powered_Ticketing_and_Support_System.Feature.TicketService.Service
             return dto;
         }
 
-        public async Task<PagedResult<TicketDto>> GetTicketsAsync(PaginationParams pagination, CancellationToken ct)
+        public async Task<TicketDashboardDTO> GetTicketsAsync(PaginationParams pagination, CancellationToken ct)
         {
-            var result = await _context.Tickets
-                               .AsNoTracking() // Faster & uses less memory for read - only queries
-                               .OrderByDescending(t=>t.CreatedAt)
-                               .ToPagedResultAsync(pagination, ct);
+            var query = _context.Tickets
+                    .AsNoTracking()
+                    .AsQueryable();
+
+            // 1. Search filter
+            if (!string.IsNullOrWhiteSpace(pagination.Search))
+            {
+                query = query.Where(t =>
+                    t.Title.Contains(pagination.Search) ||
+                    t.Description.Contains(pagination.Search) 
+                    //||
+                   // t.TicketNumber.Equals(pagination.Search)
+                    );
+            }
+
+            // 2. Status filter
+            if (pagination.Status is not null)
+            {
+                query = query.Where(t => t.Status == pagination.Status);
+            }
+
+            // 3. Sorting and pagination
+            var result = await query
+                .OrderByDescending(t => t.CreatedAt)
+                .ToPagedResultAsync(pagination, ct);
+
+            // get ticketStatus model 
+            var ticketStatus = GetTicketStatusCount();
+
 
             var clientTickets = new List<TicketDto>();
-            clientTickets = result.Items.Select(t=> ConvertToDto(t)).ToList();
+            clientTickets = result.Items.Select(t => ConvertToDto(t)).ToList();
 
-            return new PagedResult<TicketDto>(clientTickets, result.Page, result.PageSize, result.TotalCount);
+            var Tickets = new PagedResult<TicketDto>(clientTickets, result.Page, result.PageSize, result.TotalCount);
 
+            return new TicketDashboardDTO
+            {
+                Tickets = Tickets,
+                TicketStatusCounts = ticketStatus
+            };
+        }
+
+        private TicketStatusCounts GetTicketStatusCount()
+        {
+            int totalCount = _context.Tickets.Count();
+            int openCount = _context.Tickets.Count(t => t.Status == TicketStatus.Open);
+            int inprogressCount = _context.Tickets.Count(t => t.Status == TicketStatus.InProgress);
+            int resolvedCount = _context.Tickets.Count(t => t.Status == TicketStatus.Resolved);
+            int closedCount = _context.Tickets.Count(t => t.Status == TicketStatus.Closed);
+
+            return new TicketStatusCounts
+            {
+                TotalTicketCount = totalCount,
+                OpenTicketCount = openCount,
+                InProgressTicketCount = inprogressCount,
+                ResolvedTicketCount = resolvedCount,
+                ClosedTicketCount = closedCount
+            };
         }
     }
 }
