@@ -7,7 +7,7 @@ namespace AI_Powered_Ticketing_and_Support_System.Feature.TicketService.Interfac
     public interface ITicketService
     {
         public Task<IEnumerable<TicketDto>> GetTicketsAsync();
-        public Task<PagedResult<TicketDto>> GetTicketsAsync(PaginationParams pagination, CancellationToken ct);
+        public Task<TicketDashboardDTO> GetTicketsAsync(PaginationParams pagination, CancellationToken ct);
         public Task<TicketDto> AddTicketAsync(TicketCreateDto ticket);
         public Task<bool> DeleteTicketAsync(Guid id);
         public Task<TicketDto> GetTicketByIdAsync(Guid ticketId);

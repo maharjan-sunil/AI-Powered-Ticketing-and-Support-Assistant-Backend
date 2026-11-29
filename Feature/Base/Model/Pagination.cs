@@ -1,4 +1,6 @@
-﻿namespace AI_Powered_Ticketing_and_Support_System_Backend.Feature.Base.Model
+﻿using AI_Powered_Ticketing_and_Support_System.Feature.TicketService.Model;
+
+namespace AI_Powered_Ticketing_and_Support_System_Backend.Feature.Base.Model
 {
     public record PaginationParams
     {
@@ -12,6 +14,9 @@
             get => _pageSize;
             init => _pageSize = value > MaxPageSize ? MaxPageSize : (value < 1 ? 1 : value);
         }
+
+        public TicketStatus? Status { get; set; }
+        public string? Search { get; set; }
     }
 
     public record PagedResult<T>(
