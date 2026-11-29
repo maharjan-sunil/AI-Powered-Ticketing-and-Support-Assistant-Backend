@@ -222,12 +222,13 @@ namespace AI_Powered_Ticketing_and_Support_System.Feature.TicketService.Service
             // 1. Search filter
             if (!string.IsNullOrWhiteSpace(pagination.Search))
             {
+                bool isNumber = long.TryParse(pagination.Search, out long ticketNumber);
+
                 query = query.Where(t =>
                     t.Title.Contains(pagination.Search) ||
-                    t.Description.Contains(pagination.Search) 
-                    //||
-                   // t.TicketNumber.Equals(pagination.Search)
-                    );
+                    t.Description.Contains(pagination.Search) ||
+                   (isNumber && t.TicketNumber == ticketNumber));
+                    
             }
 
             // 2. Status filter
